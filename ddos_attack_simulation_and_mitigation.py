@@ -27,7 +27,7 @@ HOW IT WORKS:
      happen live.
 
 HOW TO RUN:
-  python3 ddos_detector.py
+  python3 ddos_attack_simulation_and_mitigation.py
   (Runs entirely on localhost — nothing leaves your machine.)
 """
 
