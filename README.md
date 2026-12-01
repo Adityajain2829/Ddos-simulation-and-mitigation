@@ -1,83 +1,78 @@
-# Task 1 — DDoS Attack Simulation & Mitigation
+# DDoS Attack Simulation & Mitigation
 
-**Intern:** Aditya Jain
-**Intern ID:** CITS2742
-**Company:** CodTech IT Solutions
-**Domain:** Cyber Security & Ethical Hacking
+**Author:** Aditya Jain  
+**Context:** Educational cybersecurity project  
+**Language:** Python 3  
+**Dependencies:** Python standard library only
 
 ## Overview
 
-This project simulates a Distributed Denial of Service (DDoS) attack against an
-in-memory "virtual server" and demonstrates a mitigation strategy based on
-**sliding-window rate limiting** and **temporary IP blacklisting**.
+This project demonstrates a defensive rate-limiting workflow using a small HTTP server bound to **localhost (127.0.0.1:8765)**. A traffic generator sends normal-looking and high-rate simulated requests to that local server. Requests carry an X-Sim-IP header so the demo can represent multiple simulated source addresses from one machine.
 
-No real network traffic is sent — all "requests" are simulated function calls
-inside the script, making it safe to run anywhere without affecting any real
-host or network.
+The program uses a sliding time window to count requests per simulated source. A source that exceeds the configured threshold is added to an in-memory block list and subsequent requests from it receive HTTP **429 Too Many Requests**.
 
-## How It Works
+**This is a local educational simulation. It does not send traffic to external hosts or perform a real distributed denial-of-service attack.**
 
-1. **Traffic Source** — generates a realistic mix of a small number of
-   high-volume "attacker" IPs and many low-volume "legitimate" IPs.
-2. **Virtual Server** — receives simulated requests and routes them through
-   the mitigation engine before counting them as served or dropped.
-3. **Mitigation Engine** — tracks a sliding 1-second window of request
-   timestamps per IP. Any IP that exceeds the configured threshold
-   (default: 8 requests/second) is blacklisted for 25 seconds.
-4. **Live Monitor** — prints running stats (served/dropped/blacklisted) every
-   2 seconds while a simulation is active.
-5. **Report Builder** — produces a final summary report (and can save it to a
-   `.txt` file) showing total requests, drop rate, top source IPs, and a log
-   of mitigation events.
+## How it works
 
-## Mitigation Techniques Demonstrated
+1. Starts an HTTP server on 127.0.0.1:8765.
+2. Runs a baseline phase with two simulated normal users.
+3. Runs a second phase with normal-user traffic and two high-rate simulated sources.
+4. Records request timestamps in a sliding window for each simulated source.
+5. Blocks a source when it exceeds the configured request threshold.
+6. Prints a final summary showing the sources observed and their block status.
 
-- Rate limiting (sliding window, per-IP)
-- IP blacklisting with automatic timed release
-- Traffic source analysis (top talkers)
+## Configuration
 
-The tool's in-app menu (`[4]`) also lists broader real-world mitigation
-techniques (CDN/edge shielding, load balancing, CAPTCHA challenges, anycast
-routing) as reference material beyond what this simulation implements.
+The current source defines these values near the top of ddos_attack_simulation_and_mitigation.py:
 
-## Usage
+| Setting | Current value |
+|---|---:|
+| Host | 127.0.0.1 |
+| Port | 8765 |
+| Rate-limit window | 5 seconds |
+| Threshold | 10 requests per source per window |
+| Attack simulation phase | 12 seconds |
 
-```bash
-python3 ddos_mitigation.py
-```
-
-Menu options:
-
-```
-[1] Quick simulation    (15s, 40 req/s)
-[2] Standard simulation (30s, 60 req/s)
-[3] Custom simulation   (choose your own duration / rate)
-[4] Show mitigation techniques (reference)
-[5] Exit
-```
-
-## Sample Output
-
-```
-[17:23:31] BLACKLISTED 198.51.100.22    -> 9 req/1s (limit 8), blocked 25s
-[17:23:31] BLACKLISTED 203.0.113.4      -> 9 req/1s (limit 8), blocked 25s
-
-==============================================================
-           DDoS SIMULATION & MITIGATION REPORT
-==============================================================
-Total Requests   : 600
-Served           : 192
-Dropped          : 408
-Drop Rate        : 68.0%
-```
-
-## Disclaimer
-
-This tool is for **educational purposes only**, built as part of a cyber
-security internship task. It does not send real network traffic and must
-not be adapted to target real systems.
+A source is blocked after it makes **more than 10 requests within the 5-second window**. The block list is in memory and lasts for the lifetime of this program run; the current implementation does not implement timed unblocking.
 
 ## Requirements
 
-- Python 3.8+
-- No external dependencies (uses only the standard library)
+- Python 3.8 or newer
+- No third-party packages
+
+## Run
+
+From the repository directory:
+
+~~~bash
+python ddos_attack_simulation_and_mitigation.py
+~~~
+
+On systems where the Python 3 launcher is required:
+
+~~~bash
+python3 ddos_attack_simulation_and_mitigation.py
+~~~
+
+The program prints the local server address, baseline and simulation phases, rate-limit alerts, and a mitigation summary.
+
+## Concepts demonstrated
+
+- HTTP request handling with Python's standard library
+- Sliding-window rate limiting
+- Per-source request accounting
+- In-memory blocking
+- HTTP 429 response handling
+- Threads and simulated concurrent request sources
+
+## Limitations
+
+- All traffic is generated locally by the program.
+- The X-Sim-IP header is a demonstration mechanism, not a trustworthy way to identify clients in a production service.
+- The implementation uses an in-memory block list; state is lost when the program exits.
+- This is not a production-grade DDoS protection system and has not been benchmarked against real distributed traffic.
+
+## Safety
+
+Use this project only as a local educational demonstration. Do not modify it to generate traffic against systems or networks without explicit authorization.
